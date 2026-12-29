@@ -1,0 +1,279 @@
+# Lua Mode error reference. Each entry becomes a page at /error/<code>.html
+# (clone_mode_sites.py in the C++ site's repository builds them).
+#
+# Fields: code, title, type, message (what the console says), summary, fix,
+# before/after (optional code comparison), notes (optional).
+
+- code: E0001
+  title: An end is missing
+  type: Syntax Error
+  message: "'end' expected (to close 'function' at line 5) near <eof>"
+  summary: >
+    Every function, if, for and while needs its own end. One of them doesn't
+    have it, so Lua reached the end of the file still waiting.
+  fix: >
+    Add the missing end. The message names the line of the block that was
+    never closed, but the real gap is often an if or a for inside it.
+  before: |
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      background(20)
+      if mouseX > 200 then
+        ellipse(200, 150, 50, 50)
+    end
+  after: |
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      background(20)
+      if mouseX > 200 then
+        ellipse(200, 150, 50, 50)
+      end
+    end
+
+- code: E0002
+  title: Java's operators aren't in Lua
+  type: Syntax Error
+  message: "syntax error near '+'"
+  summary: >
+    Lua writes some operators differently, so it stops at the first sign it
+    doesn't know: ! or & or | or a second +.
+  fix: >
+    Use ~= for !=, and for &&, or for ||, not for !. Lua has no ++ or +=:
+    write x = x + 1.
+  before: |
+    x = 0
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      x += 1
+      if x != 200 && mouseX > 100 then
+        ellipse(x, 150, 50, 50)
+      end
+    end
+  after: |
+    x = 0
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      x = x + 1
+      if x ~= 200 and mouseX > 100 then
+        ellipse(x, 150, 50, 50)
+      end
+    end
+  notes: >
+    The same mistake can also read "unexpected symbol near '&'" or
+    "syntax error near '+'".
+
+- code: E0003
+  title: Variables don't have types
+  type: Syntax Error
+  message: "syntax error near 'x'"
+  summary: >
+    float x = 0 is Java. Lua sees two names in a row and stops at the second.
+  fix: >
+    Leave the type out. Use local for a variable that belongs to one function
+    or file.
+  before: |
+    float x = 0
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      ellipse(x, 150, 50, 50)
+    end
+  after: |
+    local x = 0
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      ellipse(x, 150, 50, 50)
+    end
+  notes: >
+    "syntax error near 'setup'" is the same thing: void setup() is
+    function setup() in Lua.
+
+- code: E0004
+  title: A function doesn't exist
+  type: Runtime Error
+  message: "attempt to call a nil value (global 'elipse')"
+  summary: >
+    Lua only looks for a function when the line runs. If it finds nothing with
+    that name it gets nil, and nil can't be called.
+  fix: >
+    Check the spelling and the capital letters. If it's your own local
+    function, move it above the function that uses it.
+  before: |
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      elipse(200, 150, 50, 50)
+    end
+  after: |
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      ellipse(200, 150, 50, 50)
+    end
+
+- code: E0005
+  title: A variable has no value yet
+  type: Runtime Error
+  message: "attempt to perform arithmetic on a nil value (global 'x')"
+  summary: >
+    A variable that was never set is nil. Drawing with it or doing math with it
+    stops the sketch.
+  fix: >
+    Give it a first value at the top of the sketch, before setup().
+  before: |
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      x = x + 1
+      ellipse(x, 150, 50, 50)
+    end
+  after: |
+    x = 0
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      x = x + 1
+      ellipse(x, 150, 50, 50)
+    end
+
+- code: E0006
+  title: A list was read outside its items
+  type: Runtime Error
+  message: "attempt to index a nil value (field '?')"
+  summary: >
+    Lists start at 1 in Lua, not 0. balls[0] is nil, and so is anything past
+    the last item, so balls[0].x has nothing to read.
+  fix: >
+    Count from 1 to #balls, or let ipairs do the counting.
+  before: |
+    balls = { {x = 10}, {x = 50} }
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      for i = 0, 1 do
+        ellipse(balls[i].x, 150, 20, 20)
+      end
+    end
+  after: |
+    balls = { {x = 10}, {x = 50} }
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      for i, ball in ipairs(balls) do
+        ellipse(ball.x, 150, 20, 20)
+      end
+    end
+
+- code: E0007
+  title: A method was called with a dot
+  type: Runtime Error
+  message: "attempt to index a nil value (local 'self')"
+  summary: >
+    ball.move() calls the function without telling it which ball. Inside it,
+    self is nil.
+  fix: >
+    Call methods with a colon. ball:move() passes the ball along as self.
+  before: |
+    Ball = {}
+    Ball.__index = Ball
+
+    function Ball.new()
+      return setmetatable({x = 0}, Ball)
+    end
+
+    function Ball:move()
+      self.x = self.x + 1
+    end
+
+    ball = Ball.new()
+
+    function draw()
+      ball.move()
+    end
+  after: |
+    Ball = {}
+    Ball.__index = Ball
+
+    function Ball.new()
+      return setmetatable({x = 0}, Ball)
+    end
+
+    function Ball:move()
+      self.x = self.x + 1
+    end
+
+    ball = Ball.new()
+
+    function draw()
+      ball:move()
+    end
+  notes: >
+    Processing's own objects work the same way: v:mult(2) and img:get(x, y).
+    Fields keep the dot: v.x, img.width.
+
+- code: E0008
+  title: Text can't be joined with +
+  type: Runtime Error
+  message: "attempt to add a 'string' with a 'number'"
+  summary: >
+    In Lua + is only for numbers. Text is joined with two dots.
+  fix: >
+    Use .. instead of +.
+  before: |
+    score = 5
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      background(20)
+      text("Score: " + score, 20, 40)
+    end
+  after: |
+    score = 5
+
+    function setup()
+      size(400, 300)
+    end
+
+    function draw()
+      background(20)
+      text("Score: " .. score, 20, 40)
+    end

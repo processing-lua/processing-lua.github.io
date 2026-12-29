@@ -50,7 +50,19 @@
       .content { padding: 2rem 1.25rem; }
       .preview-wrap { max-width: 100%; }
       pre { font-size: 12px; }
-    }</style>
+    }
+    @media (max-width: 768px) { .files { max-width: calc(100vw - 2.5rem); } }
+    .file-tabs { display: flex; flex-wrap: wrap; align-items: flex-end; border-bottom: 1px solid #e0e0e0; margin-bottom: 0.75rem; }
+    .file-tabs button { background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 0.5rem 0.9rem; font-size: 13px; color: #555; cursor: pointer; }
+    .file-tabs button:hover { color: #111; }
+    .file-tab { font-family: "SF Mono","Fira Code",monospace; }
+    .file-tabs .file-tab[aria-pressed="true"] { color: #111; font-weight: 600; border-bottom-color: #2c6bd6; }
+    .file-tabs .file-expand { margin-left: auto; font-family: inherit; }
+    .file-name { font-family: "SF Mono","Fira Code",monospace; font-size: 14px; font-weight: 600; color: #555; margin: 1.75rem 0 0.5rem; }
+    .files:not(.expanded) .file-name, .files:not(.expanded) .file-panel:not(.active) { display: none; }
+    body.dark-mode .file-tabs { border-color: #313244; }
+    body.dark-mode .file-tabs button { color: #a6adc8; }
+    body.dark-mode .file-tabs button:hover, body.dark-mode .file-tabs .file-tab[aria-pressed="true"] { color: #cdd6f4; }</style>
 </head>
 <body>
 <nav id="site-nav">
@@ -211,6 +223,9 @@ function draw() {
 function mousePressed() {
   systems.push(new ParticleSystem(1, createVector(mouseX, mouseY)));
 }<\/script></body></html>`);doc.close();})();</script>
+    <div class="files">
+    <div class="file-tabs"><button type="button" class="file-tab" aria-pressed="true" onclick="showFile(0)">Multiple_Particle_Systems.lua</button><button type="button" class="file-tab" aria-pressed="false" onclick="showFile(1)">Crazy_Particle.lua</button><button type="button" class="file-tab" aria-pressed="false" onclick="showFile(2)">Particle.lua</button><button type="button" class="file-tab" aria-pressed="false" onclick="showFile(3)">Particle_System.lua</button><button type="button" class="file-expand" onclick="toggleAllFiles()">Expand all</button></div>
+    <div class="file-panel active"><h2 class="file-name">Multiple_Particle_Systems.lua</h2>
     <div class="syntax-block">--[[
   Multiple Particle Systems
   by Daniel Shiffman.
@@ -246,10 +261,12 @@ end
 function mousePressed()
   table.insert(systems, ParticleSystem.new(1, createVector(mouseX, mouseY)))
 end
+</div></div>
+    <div class="file-panel"><h2 class="file-name">Crazy_Particle.lua</h2>
+    <div class="syntax-block">-- A subclass of Particle
 
--- A subclass of Particle
-
-CrazyParticle = setmetatable({}, { __index = Particle })
+-- Particle is looked up when it's used, because this file is read before Particle.lua
+CrazyParticle = setmetatable({}, { __index = function(_, key) return Particle[key] end })
 CrazyParticle.__index = CrazyParticle
 
 -- Just adding one new variable to a CrazyParticle
@@ -285,8 +302,9 @@ function CrazyParticle:display()
   line(0, 0, 25, 0)
   popMatrix()
 end
-
--- A simple Particle class
+</div></div>
+    <div class="file-panel"><h2 class="file-name">Particle.lua</h2>
+    <div class="syntax-block">-- A simple Particle class
 
 Particle = {}
 Particle.__index = Particle
@@ -323,8 +341,9 @@ end
 function Particle:isDead()
   return (self.lifespan &lt; 0.0)
 end
-
--- An ArrayList is used to manage the list of Particles
+</div></div>
+    <div class="file-panel"><h2 class="file-name">Particle_System.lua</h2>
+    <div class="syntax-block">-- An ArrayList is used to manage the list of Particles
 
 ParticleSystem = {}
 ParticleSystem.__index = ParticleSystem
@@ -352,18 +371,16 @@ function ParticleSystem:run()
   end
 end
 
-function ParticleSystem:addParticle()
-  local p
-  -- Add either a Particle or CrazyParticle to the system
-  if int(random(0, 2)) == 0 then
-    p = Particle.new(self.origin)
-  else
-    p = CrazyParticle.new(self.origin)
-  end
-  table.insert(self.particles, p)
-end
-
+-- Adds p, or a new particle when it's called without one
 function ParticleSystem:addParticle(p)
+  if p == nil then
+    -- Add either a Particle or CrazyParticle to the system
+    if int(random(0, 2)) == 0 then
+      p = Particle.new(self.origin)
+    else
+      p = CrazyParticle.new(self.origin)
+    end
+  end
   table.insert(self.particles, p)
 end
 
@@ -371,7 +388,23 @@ end
 function ParticleSystem:dead()
   return #self.particles == 0
 end
-</div>
+</div></div>
+    <script>function updateFiles(expanded, index) {
+  const files = document.querySelector('.files');
+  files.classList.toggle('expanded', expanded);
+  files.querySelectorAll('.file-panel').forEach((p, i) => p.classList.toggle('active', i === index));
+  files.querySelectorAll('.file-tab').forEach((t, i) => t.setAttribute('aria-pressed', !expanded && i === index));
+  files.querySelector('.file-expand').textContent = expanded ? 'Collapse' : 'Expand all';
+  // an editor that was hidden has to measure itself again
+  files.querySelectorAll('.CodeMirror').forEach(el => el.CodeMirror.refresh());
+}
+function showFile(index) { updateFiles(false, index); }
+function toggleAllFiles() {
+  const files = document.querySelector('.files');
+  const active = [...files.querySelectorAll('.file-panel')].findIndex(p => p.classList.contains('active'));
+  updateFiles(!files.classList.contains('expanded'), active);
+}</script>
+    </div><!-- /files -->
   </div>
 </div>
 <footer>

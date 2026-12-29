@@ -50,7 +50,19 @@
       .content { padding: 2rem 1.25rem; }
       .preview-wrap { max-width: 100%; }
       pre { font-size: 12px; }
-    }</style>
+    }
+    @media (max-width: 768px) { .files { max-width: calc(100vw - 2.5rem); } }
+    .file-tabs { display: flex; flex-wrap: wrap; align-items: flex-end; border-bottom: 1px solid #e0e0e0; margin-bottom: 0.75rem; }
+    .file-tabs button { background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 0.5rem 0.9rem; font-size: 13px; color: #555; cursor: pointer; }
+    .file-tabs button:hover { color: #111; }
+    .file-tab { font-family: "SF Mono","Fira Code",monospace; }
+    .file-tabs .file-tab[aria-pressed="true"] { color: #111; font-weight: 600; border-bottom-color: #2c6bd6; }
+    .file-tabs .file-expand { margin-left: auto; font-family: inherit; }
+    .file-name { font-family: "SF Mono","Fira Code",monospace; font-size: 14px; font-weight: 600; color: #555; margin: 1.75rem 0 0.5rem; }
+    .files:not(.expanded) .file-name, .files:not(.expanded) .file-panel:not(.active) { display: none; }
+    body.dark-mode .file-tabs { border-color: #313244; }
+    body.dark-mode .file-tabs button { color: #a6adc8; }
+    body.dark-mode .file-tabs button:hover, body.dark-mode .file-tabs .file-tab[aria-pressed="true"] { color: #cdd6f4; }</style>
 </head>
 <body>
 <nav id="site-nav">
@@ -218,6 +230,9 @@ function draw() {
   vertex(ground[0].x1, height);
   endShape(CLOSE);
 }<\/script></body></html>`);doc.close();})();</script>
+    <div class="files">
+    <div class="file-tabs"><button type="button" class="file-tab" aria-pressed="true" onclick="showFile(0)">Reflection2.lua</button><button type="button" class="file-tab" aria-pressed="false" onclick="showFile(1)">Ground.lua</button><button type="button" class="file-tab" aria-pressed="false" onclick="showFile(2)">Orb.lua</button><button type="button" class="file-expand" onclick="toggleAllFiles()">Expand all</button></div>
+    <div class="file-panel active"><h2 class="file-name">Reflection2.lua</h2>
     <div class="syntax-block">--[[
   Non-orthogonal Collision with Multiple Ground Segments
   by Ira Greenberg.
@@ -237,7 +252,64 @@ end
 
 local gravity, ground, orb
 
-Ground = {}
+gravity = createVector(0, 0.05)
+-- The ground is an array of "Ground" objects
+local segments = 40
+ground = newArray(segments, nil)
+
+function setup()
+  size(640, 360)
+  -- An orb object that will fall and bounce around
+  orb = Orb.new(50, 50, 3)
+
+  -- Calculate ground peak heights
+  local peakHeights = newArray(segments + 1, 0)
+  for i = 1, #peakHeights do
+    peakHeights[i] = random(height - 40, height - 30)
+  end
+
+  --[[
+     Float value required for segment width (segs)
+       calculations so the ground spans the entire
+       display window, regardless of segment number.
+  ]]
+  local segs = segments
+  for i = 0, segments - 1 do
+    ground[i + 1] = Ground.new(width / segs * i, peakHeights[i + 1], width / segs * (i + 1), peakHeights[i + 1 + 1])
+  end
+end
+
+function draw()
+  -- Background
+  noStroke()
+  fill(0, 15)
+  rect(0, 0, width, height)
+
+  -- Move and display the orb
+  orb:move()
+  orb:display()
+  -- Check walls
+  orb:checkWallCollision()
+
+  -- Check against all the ground segments
+  for i = 1, segments do
+    orb:checkGroundCollision(ground[i])
+  end
+
+  -- Draw ground
+  fill(127)
+  beginShape()
+  for i = 1, segments do
+    vertex(ground[i].x1, ground[i].y1)
+    vertex(ground[i].x2, ground[i].y2)
+  end
+  vertex(ground[segments].x2, height)
+  vertex(ground[1].x1, height)
+  endShape(CLOSE)
+end
+</div></div>
+    <div class="file-panel"><h2 class="file-name">Ground.lua</h2>
+    <div class="syntax-block">Ground = {}
 Ground.__index = Ground
 
 -- Constructor
@@ -253,8 +325,9 @@ function Ground.new(x1, y1, x2, y2)
   self.rot = atan2((y2 - y1), (x2 - x1))
   return self
 end
-
-Orb = {}
+</div></div>
+    <div class="file-panel"><h2 class="file-name">Orb.lua</h2>
+    <div class="syntax-block">Orb = {}
 Orb.__index = Orb
 
 -- Orb has positio and velocity
@@ -331,63 +404,23 @@ function Orb:checkGroundCollision(groundSegment)
   self.position.x = groundSegment.x + deltaX
   self.position.y = groundSegment.y + deltaY
 end
-
-gravity = createVector(0, 0.05)
--- The ground is an array of "Ground" objects
-local segments = 40
-ground = newArray(segments, nil)
-
-function setup()
-  size(640, 360)
-  -- An orb object that will fall and bounce around
-  orb = Orb.new(50, 50, 3)
-
-  -- Calculate ground peak heights
-  local peakHeights = newArray(segments + 1, 0)
-  for i = 1, #peakHeights do
-    peakHeights[i] = random(height - 40, height - 30)
-  end
-
-  --[[
-     Float value required for segment width (segs)
-       calculations so the ground spans the entire
-       display window, regardless of segment number.
-  ]]
-  local segs = segments
-  for i = 0, segments - 1 do
-    ground[i + 1] = Ground.new(width / segs * i, peakHeights[i + 1], width / segs * (i + 1), peakHeights[i + 1 + 1])
-  end
-end
-
-function draw()
-  -- Background
-  noStroke()
-  fill(0, 15)
-  rect(0, 0, width, height)
-
-  -- Move and display the orb
-  orb:move()
-  orb:display()
-  -- Check walls
-  orb:checkWallCollision()
-
-  -- Check against all the ground segments
-  for i = 1, segments do
-    orb:checkGroundCollision(ground[i])
-  end
-
-  -- Draw ground
-  fill(127)
-  beginShape()
-  for i = 1, segments do
-    vertex(ground[i].x1, ground[i].y1)
-    vertex(ground[i].x2, ground[i].y2)
-  end
-  vertex(ground[segments].x2, height)
-  vertex(ground[1].x1, height)
-  endShape(CLOSE)
-end
-</div>
+</div></div>
+    <script>function updateFiles(expanded, index) {
+  const files = document.querySelector('.files');
+  files.classList.toggle('expanded', expanded);
+  files.querySelectorAll('.file-panel').forEach((p, i) => p.classList.toggle('active', i === index));
+  files.querySelectorAll('.file-tab').forEach((t, i) => t.setAttribute('aria-pressed', !expanded && i === index));
+  files.querySelector('.file-expand').textContent = expanded ? 'Collapse' : 'Expand all';
+  // an editor that was hidden has to measure itself again
+  files.querySelectorAll('.CodeMirror').forEach(el => el.CodeMirror.refresh());
+}
+function showFile(index) { updateFiles(false, index); }
+function toggleAllFiles() {
+  const files = document.querySelector('.files');
+  const active = [...files.querySelectorAll('.file-panel')].findIndex(p => p.classList.contains('active'));
+  updateFiles(!files.classList.contains('expanded'), active);
+}</script>
+    </div><!-- /files -->
   </div>
 </div>
 <footer>

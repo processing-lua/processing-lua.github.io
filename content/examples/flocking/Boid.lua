@@ -1,35 +1,3 @@
---[[
-  Flocking
-  by Daniel Shiffman.
-
-  An implementation of Craig Reynold's Boids program to simulate
-  the flocking behavior of birds. Each boid steers itself based on
-  rules of avoidance, alignment, and coherence.
-
-  Click the mouse to add a new boid.
-]]
-
-local flock
-
-function setup()
-  size(640, 360)
-  flock = Flock.new()
-  -- Add an initial set of boids into the system
-  for i = 1, 150 do
-    flock:addBoid(Boid.new(width / 2, height / 2))
-  end
-end
-
-function draw()
-  background(50)
-  flock:run()
-end
-
--- Add a new boid into the System
-function mousePressed()
-  flock:addBoid(Boid.new(mouseX, mouseY))
-end
-
 -- The Boid class
 
 Boid = {}
@@ -233,26 +201,4 @@ function Boid:cohesion(boids)
   else
     return createVector(0, 0)
   end
-end
-
--- The Flock (a list of Boid objects)
-
-Flock = {}
-Flock.__index = Flock
-
--- An ArrayList for all the boids
-function Flock.new()
-  local self = setmetatable({}, Flock)
-  self.boids = {}  -- Initialize the ArrayList
-  return self
-end
-
-function Flock:run()
-  for _, b in ipairs(self.boids) do
-    b:run(self.boids)  -- Passing the entire list of boids to each boid individually
-  end
-end
-
-function Flock:addBoid(b)
-  table.insert(self.boids, b)
 end

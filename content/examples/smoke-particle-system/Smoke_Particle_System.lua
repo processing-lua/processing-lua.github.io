@@ -1,0 +1,49 @@
+--[[
+  Smoke Particle System
+  by Daniel Shiffman.
+
+  A basic smoke effect using a particle system. Each particle
+  is rendered as an alpha masked image.
+]]
+
+local ps
+
+function setup()
+  size(640, 360)
+  local img = loadImage("texture.png")
+  ps = ParticleSystem.new(0, createVector(width / 2, height - 60), img)
+end
+
+function draw()
+  background(0)
+
+  -- Calculate a "wind" force based on mouse horizontal position
+  local dx = map(mouseX, 0, width, -0.2, 0.2)
+  local wind = createVector(dx, 0)
+  ps:applyForce(wind)
+  ps:run()
+  for i = 1, 2 do
+    ps:addParticle()
+  end
+
+  -- Draw an arrow representing the wind force
+  drawVector(wind, createVector(width / 2, 50, 0), 500)
+end
+
+-- Renders a vector object 'v' as an arrow and a position 'loc'
+function drawVector(v, loc, scayl)
+  pushMatrix()
+  local arrowsize = 4
+  -- Translate to position to render vector
+  translate(loc.x, loc.y)
+  stroke(255)
+  -- Call vector heading function to get direction (note that pointing up is a heading of 0) and rotate
+  rotate(v:heading())
+  -- Calculate length of vector & scale it to be bigger or smaller if necessary
+  local len = v:mag() * scayl
+  -- Draw three lines to make an arrow (draw pointing up since we've rotate to the proper direction)
+  line(0, 0, len, 0)
+  line(len, 0, len - arrowsize, arrowsize / 2)
+  line(len, 0, len - arrowsize, -arrowsize / 2)
+  popMatrix()
+end
